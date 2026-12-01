@@ -105,6 +105,103 @@ fresh-looking demo: `npm run seed:reset`.
 
 Google / Apple sign-in need `GOOGLE_CLIENT_IDS` / `APPLE_BUNDLE_ID` in `.env`; everything else works without them.
 
+## Running FitBook locally (my Mac)
+
+Two repositories, both in `~/Documents/Projects`:
+
+| What       | Folder                                         | GitHub                                                            |
+| ---------- | ---------------------------------------------- | ----------------------------------------------------------------- |
+| Backend    | `/Users/kirill/Documents/Projects/fitbook-api` | [fitbook-api](https://github.com/kirillpolianskyidev/fitbook-api) |
+| Mobile app | `/Users/kirill/Documents/Projects/fitbook-app` | [fitbook-app](https://github.com/kirillpolianskyidev/fitbook-app) |
+
+Start order: MongoDB → backend → Metro → app. Use a separate terminal tab for the backend and for Metro.
+
+### 1. MongoDB (Homebrew service)
+
+It normally starts with the Mac. Check and start if needed:
+
+```bash
+brew services list | grep mongodb
+brew services start mongodb-community
+```
+
+### 2. Backend (terminal tab 1)
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-api
+npm install                # only after pulling new dependencies
+npm run dev                # http://localhost:3000, API docs at http://localhost:3000/docs
+```
+
+Check: `curl http://localhost:3000/api/v1/health` returns `200`.
+
+Fresh demo data (dates are generated relative to today, run it before a demo):
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-api
+npm run seed:reset
+```
+
+Sign-in codes: `.env` has `AUTH_DEV_FIXED_CODE`, so the email code is always `000000` locally. Demo password for all
+accounts: `Password123!` (see [Demo accounts](#demo-accounts)).
+
+If sign-in fails with `EMAIL_DELIVERY_FAILED` (Brevo SMTP is not reachable, for example with the work VPN on), run the
+backend without SMTP for this run only; emails are then printed to the server log and `.env` stays unchanged:
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-api
+SMTP_USER= SMTP_PASS= SMTP_HOST=127.0.0.1 SMTP_PORT=1025 npm run dev
+```
+
+### 3. Metro (terminal tab 2)
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-app
+npm start
+```
+
+After a dependency change or strange bundling errors: `npm start -- --reset-cache`.
+
+### 4. App on the iOS simulator
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-app
+npm run ios
+```
+
+Needed only once and after native dependency changes (new library, version bump):
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-app/ios
+LANG=en_US.UTF-8 bundle exec pod install
+```
+
+If the app is already installed on the simulator and only JS changed, Metro alone is enough: open the app on the
+simulator.
+
+### Stopping
+
+`Ctrl+C` in the backend tab and in the Metro tab. If a port is still busy:
+
+```bash
+lsof -nP -iTCP:3000 -iTCP:8081 -sTCP:LISTEN
+kill <PID>
+```
+
+MongoDB can keep running (`brew services stop mongodb-community` to stop it).
+
+### Dependencies: npm only
+
+Both repositories use **npm** (`package-lock.json`). Never run `yarn` here: it ignores the lock file and installs other
+versions than the locked ones (in the app this breaks the native iOS build at start). If it happened in the app:
+
+```bash
+cd /Users/kirill/Documents/Projects/fitbook-app
+rm -f yarn.lock
+npm ci
+npm start -- --reset-cache
+```
+
 ## Project structure
 
 ```
